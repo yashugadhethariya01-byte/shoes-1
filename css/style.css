@@ -646,6 +646,8 @@ body.theme-dark .cart-n{background:var(--hl);color:#111}
 .upi-wait-s{font-size:13.5px;color:var(--muted);line-height:1.5}
 .upi-wait-tm{display:inline-block;margin-top:14px;font-family:monospace;font-size:13px;font-weight:700;background:var(--tile);color:var(--ink);padding:6px 14px;border-radius:999px}
 .upi-verify-card{background:#fff;border:1.5px solid #e6e6e2;border-radius:22px;padding:34px 24px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.07)}
+.upi-mini-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #e2e2dc;border-top-color:var(--ink);animation:upispin .75s linear infinite;display:inline-block;flex:0 0 18px}
+.upipay-cont{width:100%;margin-bottom:10px}
 
 /* ---------- Success page ---------- */
 .succ{max-width:620px;margin:0 auto;text-align:center;padding:80px 20px}

@@ -1228,18 +1228,17 @@
       var leftMs = Number(fl.deadline) - Date.now();
       var leftSec = Math.max(0, Math.ceil(leftMs / 1000));
       if (fl.stage === 'wait') {
-        var ov = $('#upiWaitOverlay'), tm = $('#upiWaitTimer');
         if (leftMs <= 0) {
           if (UpiPay._tm) { clearInterval(UpiPay._tm); UpiPay._tm = null; }
-          if (ov) ov.classList.remove('on');
           var verifyDeadline = Date.now() + UpiPay.verifySec() * 1000;
           UpiPay.oid = fl.oid; UpiPay.total = fl.total;
           UpiPay._saveFlow('verify', verifyDeadline);
           navigate('/upi-verify?oid=' + encodeURIComponent(fl.oid || '') + '&am=' + encodeURIComponent(String(fl.total || 0)));
           return;
         }
-        if (ov) ov.classList.add('on');
-        if (tm) tm.textContent = leftSec + 's';
+        if (fl.app) UpiPay._markSelected(fl.app, true);
+        var cbtn = $('#upiContBtn');
+        if (cbtn) cbtn.style.display = 'block';
       } else if (fl.stage === 'verify') {
         var vtm = $('#upiVerifyTimer');
         if (leftMs <= 0) {
@@ -1251,6 +1250,14 @@
         if (vtm) vtm.textContent = 'Confirming in ' + leftSec + 's';
       }
     },
+    _markSelected: function (app, spinning) {
+      ['phonepe', 'paytm', 'qr'].forEach(function (k) {
+        var el = $('#upiOpt_' + k), arr = $('#upiArr_' + k);
+        var on = (k === app);
+        if (el) el.classList.toggle('on', on);
+        if (arr) arr.innerHTML = (on && spinning) ? '<span class="upi-mini-spin"></span>' : '\u203A';
+      });
+    },
     _startTicker: function () {
       if (UpiPay._tm) clearInterval(UpiPay._tm);
       UpiPay.syncFlow();
@@ -1258,20 +1265,38 @@
     },
     pay: function (app) {
       if (!UpiPay.total) { toast('Order amount not found'); return; }
+      UpiPay.qrOpen = false;
+      var qrBox = $('#upiQrBox'); if (qrBox) qrBox.style.display = 'none';
+      UpiPay._markSelected(app, true);
+      var cbtn = $('#upiContBtn'); if (cbtn) cbtn.style.display = 'block';
       var url = UpiPay.upiUrl(app);
       var sec = UpiPay.waitSec();
-      UpiPay._saveFlow('wait', Date.now() + sec * 1000);
+      try {
+        localStorage.setItem('st_upi_flow', JSON.stringify({
+          stage: 'wait', app: app, oid: UpiPay.oid, total: UpiPay.total, deadline: Date.now() + sec * 1000
+        }));
+      } catch (e) {}
       UpiPay._startTicker();
       if (UpiPay.deviceType() === 'other') {
-        toast('On desktop — please scan QR or complete payment');
+        toast('Select Continue after completing payment, or use Scan & Pay QR');
       } else {
         window.location.href = url;
       }
     },
+    goContinue: function () {
+      var oid = UpiPay.oid || '', total = UpiPay.total || 0;
+      UpiPay._saveFlow('verify', Date.now() + UpiPay.verifySec() * 1000);
+      navigate('/upi-verify?oid=' + encodeURIComponent(oid) + '&am=' + encodeURIComponent(String(total)));
+    },
     toggleQr: function () {
       UpiPay.qrOpen = !UpiPay.qrOpen;
-      var box = $('#upiQrBox'), opt = $('#upiOptQr');
-      if (opt) opt.classList.toggle('on', UpiPay.qrOpen);
+      var box = $('#upiQrBox');
+      if (UpiPay.qrOpen) {
+        UpiPay._markSelected('qr', true);
+        var cbtn = $('#upiContBtn'); if (cbtn) cbtn.style.display = 'block';
+      } else {
+        UpiPay._markSelected('', false);
+      }
       if (!box) return;
       if (!UpiPay.qrOpen) { box.style.display = 'none'; return; }
       var upiStr = UpiPay.upiUrl('upi');
@@ -1349,33 +1374,26 @@
       '<div class="upipay-body">' +
         '<div class="upipay-lbl">Choose UPI Payment Option</div>' +
         '<div class="upipay-list">' +
-          '<button type="button" class="upipay-opt" onclick="UpiPay.pay(\'phonepe\')">' +
+          '<button type="button" class="upipay-opt" id="upiOpt_phonepe" onclick="UpiPay.pay(\'phonepe\')">' +
             '<div class="upipay-opt-l"><span class="upipay-ic">' + icPhonePe + '</span><div><b>PhonePe</b><span>Pay directly via PhonePe UPI</span></div></div>' +
-            '<span class="upipay-arr">\u203A</span>' +
+            '<span class="upipay-arr" id="upiArr_phonepe">\u203A</span>' +
           '</button>' +
-          '<button type="button" class="upipay-opt" onclick="UpiPay.pay(\'paytm\')">' +
+          '<button type="button" class="upipay-opt" id="upiOpt_paytm" onclick="UpiPay.pay(\'paytm\')">' +
             '<div class="upipay-opt-l"><span class="upipay-ic">' + icPaytm + '</span><div><b>Paytm</b><span>Pay directly via Paytm UPI</span></div></div>' +
-            '<span class="upipay-arr">\u203A</span>' +
+            '<span class="upipay-arr" id="upiArr_paytm">\u203A</span>' +
           '</button>' +
-          '<button type="button" class="upipay-opt" id="upiOptQr" onclick="UpiPay.toggleQr()">' +
+          '<button type="button" class="upipay-opt" id="upiOpt_qr" onclick="UpiPay.toggleQr()">' +
             '<div class="upipay-opt-l"><span class="upipay-ic">' + icQr + '</span><div><b>Scan &amp; Pay (UPI QR)</b><span>Scan QR only — any UPI app</span></div></div>' +
-            '<span class="upipay-arr">\u203A</span>' +
+            '<span class="upipay-arr" id="upiArr_qr">\u203A</span>' +
           '</button>' +
         '</div>' +
         '<div id="upiQrBox" class="upipay-qr" style="display:none"></div>' +
         '<div class="upipay-foot">' +
-          '<div class="upipay-sec" style="margin-top:0">Complete the payment in your UPI app. Your order will be confirmed once payment is received.</div>' +
+          '<button type="button" class="btn upipay-cont" id="upiContBtn" style="display:none" onclick="UpiPay.goContinue()">Continue \u2192</button>' +
+          '<div class="upipay-sec" style="margin-top:0">Select a payment method above, complete payment, then tap Continue.</div>' +
         '</div>' +
       '</div>' +
-    '</div></div>' +
-    '<div id="upiWaitOverlay" class="upi-wait">' +
-      '<div class="upi-wait-card">' +
-        '<div class="upi-spin"></div>' +
-        '<div class="upi-wait-t">Opening UPI App…</div>' +
-        '<div class="upi-wait-s">Complete your payment of <b>' + money(total) + '</b> in the UPI app. Do not close this page.</div>' +
-        '<div class="upi-wait-tm" id="upiWaitTimer"></div>' +
-      '</div>' +
-    '</div>';
+    '</div></div>';
   }
 
   function viewUpiVerify(q) {
@@ -1566,14 +1584,12 @@
     }
     if (pm === 'cod') {
       show(true, 'Order Placed!', 'Pay on delivery. We’ll ship it within 24 hours — details on WhatsApp/SMS.');
-      maybeOrderPdf(oid);
       fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: oid }) })
         .then(function (r) { return r.json(); }).then(function (o) { firePurchase((o && o.total) || 0); }).catch(function () { firePurchase(0); });
       return;
     }
     if (pm === 'upi') {
       show(true, 'Order Placed!', 'We’ll confirm your UPI payment and ship your order within 24 hours.');
-      maybeOrderPdf(oid);
       fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: oid }) })
         .then(function (r) { return r.json(); }).then(function (o) { firePurchase((o && o.total) || 0); }).catch(function () { firePurchase(0); });
       return;
@@ -1585,7 +1601,6 @@
         if (res && res.status === 'PAID') {
           Cart.clear();
           show(true, 'Payment Successful!', 'Your order is confirmed. We’ll ship it within 24 hours.');
-          maybeOrderPdf(oid);
           firePurchase(res.total || 0);
         } else if (res && (res.status === 'ACTIVE' || res.status === 'PENDING')) {
           show(false, 'Payment Pending', 'Your payment hasn’t completed. If money was deducted it will auto-refund; otherwise try again from your cart.');
