@@ -48,13 +48,13 @@
       showErr('');
       if (!p) { showErr('Enter password.'); return; }
       fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': p }, body: JSON.stringify({ action: 'verify' }) })
-        .then(function (r) { return r.json().then(function (j) { return r.ok && j && j.ok; }, function () { return false; }); })
-        .then(function (ok) {
-          if (ok) {
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j && j.ok, err: j && j.error }; }, function () { return { ok: false }; }); })
+        .then(function (res) {
+          if (res.ok) {
             try { sessionStorage.setItem('st_admin_pw', p); } catch (e) {}
             sessionStorage.setItem('st_admin', '1'); Admin.logged = true;
             Admin.restoreDraft(); Admin.render(); Admin.loadOrders();
-          } else { showErr('Wrong password.'); }
+          } else { showErr(res.err || 'Wrong password.'); }
         })
         .catch(function () { showErr('Could not verify — check your connection.'); });
     },
