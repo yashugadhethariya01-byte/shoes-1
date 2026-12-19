@@ -927,6 +927,7 @@
   var STATE_OPTS = IN_STATES.map(function (s) { return '<option value="' + s + '">'; }).join('');
 
   function viewCheckout() {
+    CO.method = 'online';
     var items = Cart.items();
     if (!items.length) return '<div class="succ"><h1 class="disp">Cart is empty</h1><p>Add something you love first.</p><br><a class="btn" href="/">Back to shop</a></div>';
     var sub = Cart.subtotal();
@@ -1164,13 +1165,28 @@
     upiUrl: function (app) {
       var pa = CO.upiId(), pn = (S.config && S.config.name) || 'STRIDE', tn = 'Order ' + (UpiPay.oid || '');
       var q = 'pa=' + encodeURIComponent(pa) + '&pn=' + encodeURIComponent(pn) + '&am=' + encodeURIComponent(String(UpiPay.total || 0)) + '&cu=INR&tn=' + encodeURIComponent(tn);
-      if (app === 'phonepe') return 'phonepe://pay?' + q;
-      if (app === 'paytm') return 'paytmmp://pay?' + q;
-      return 'upi://pay?' + q;
+      var isAndroid = /Android/i.test(navigator.userAgent || '');
+      var isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '');
+      var generic = 'upi://pay?' + q;
+      if (app === 'phonepe') {
+        if (isAndroid) return 'intent://pay?' + q + '#Intent;scheme=upi;package=com.phonepe.app;S.browser_fallback_url=' + encodeURIComponent(generic) + ';end';
+        if (isIOS) return 'phonepe:upi://pay?' + q;
+        return generic;
+      }
+      if (app === 'paytm') {
+        if (isAndroid) return 'intent://pay?' + q + '#Intent;scheme=upi;package=net.one97.paytm;S.browser_fallback_url=' + encodeURIComponent(generic) + ';end';
+        if (isIOS) return 'paytmmp://pay?' + q;
+        return generic;
+      }
+      return generic;
     },
     pay: function (app) {
       if (!UpiPay.total) { toast('Order amount not found'); return; }
-      location.href = UpiPay.upiUrl(app);
+      var url = UpiPay.upiUrl(app);
+      location.href = url;
+      if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
+        toast('On desktop — please use Scan & Pay (UPI QR) below');
+      }
     },
     toggleQr: function () {
       UpiPay.qrOpen = !UpiPay.qrOpen;
