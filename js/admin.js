@@ -713,8 +713,12 @@
       return '<div class="acard"><h3>UPI Direct (GPay / PhonePe / Paytm)</h3>' +
         '<div class="hint">Shoppers who pay at checkout will pay straight to this UPI ID using PhonePe, Paytm, or UPI QR.</div>' +
         Admin.F('UPI ID (VPA)', 'config.pay.upiId', { ph: 'e.g. paytm.s3ynqwy@pty' }) +
+        '<div class="arow">' +
+        Admin.F('App Wait Spinner (seconds)', 'config.pay.upiRedirectSec', { type: 'number', note: 'Time after clicking PhonePe / Paytm before opening Verification page (default 45s).' }) +
+        Admin.F('Verification Spinner (seconds)', 'config.pay.upiVerifySec', { type: 'number', note: 'Time on Verification page before redirecting to Thank You page (default 15s).' }) +
         '</div>' +
-        '<div class="adm-note">After changing the UPI ID, press <b>Publish to Live Site</b> below.</div>';
+        '</div>' +
+        '<div class="adm-note">After changing UPI settings, press <b>Publish to Live Site</b> below.</div>';
     },
 
     tab_marketing: function () {

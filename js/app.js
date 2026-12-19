@@ -1163,30 +1163,109 @@
     oid: '',
     total: 0,
     qrOpen: false,
+    _tm: null,
+    deviceType: function () {
+      var ua = navigator.userAgent || '';
+      var isApple = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (isApple) return 'ios';
+      if (/Android/i.test(ua)) return 'android';
+      return 'other';
+    },
+    waitSec: function () {
+      var v = S.config && S.config.pay && S.config.pay.upiRedirectSec;
+      return (v !== undefined && v !== '' && !isNaN(Number(v))) ? Math.max(0, Number(v)) : 45;
+    },
+    verifySec: function () {
+      var v = S.config && S.config.pay && S.config.pay.upiVerifySec;
+      return (v !== undefined && v !== '' && !isNaN(Number(v))) ? Math.max(0, Number(v)) : 15;
+    },
     upiUrl: function (app) {
       var pa = CO.upiId(), pn = (S.config && S.config.name) || 'STRIDE', tn = 'Order ' + (UpiPay.oid || '');
-      var q = 'pa=' + encodeURIComponent(pa) + '&pn=' + encodeURIComponent(pn) + '&am=' + encodeURIComponent(String(UpiPay.total || 0)) + '&cu=INR&tn=' + encodeURIComponent(tn);
-      var isAndroid = /Android/i.test(navigator.userAgent || '');
-      var isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '');
-      var generic = 'upi://pay?' + q;
-      if (app === 'phonepe') {
-        if (isAndroid) return 'intent://pay?' + q + '#Intent;scheme=upi;package=com.phonepe.app;S.browser_fallback_url=' + encodeURIComponent(generic) + ';end';
-        if (isIOS) return 'phonepe:upi://pay?' + q;
-        return generic;
+      var am = String(UpiPay.total || 0);
+      var q = 'pa=' + encodeURIComponent(pa) + '&pn=' + encodeURIComponent(pn) + '&am=' + encodeURIComponent(am) + '&cu=INR&tn=' + encodeURIComponent(tn);
+      var dev = UpiPay.deviceType();
+      if (app === 'upi') return 'upi://pay?' + q;
+      if (dev === 'ios') {
+        return 'phonepe:upi://pay?' + q;
       }
-      if (app === 'paytm') {
-        if (isAndroid) return 'intent://pay?' + q + '#Intent;scheme=upi;package=net.one97.paytm;S.browser_fallback_url=' + encodeURIComponent(generic) + ';end';
-        if (isIOS) return 'paytmmp://pay?' + q;
-        return generic;
+      if (dev === 'android') {
+        if (app === 'phonepe') {
+          var payload = {
+            contact: { type: 'EXTERNAL_MERCHANT', name: pn, vpa: pa },
+            p2pPaymentCheckoutParams: {
+              checkoutType: 'COLLECT',
+              initialAmount: Math.round(Number(am) * 100),
+              note: { type: 'text', message: tn },
+              supportedInstruments: -1
+            }
+          };
+          var encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+          return 'phonepe://native?data=' + encodeURIComponent(encoded) + '&id=p2ppayment';
+        }
+        if (app === 'paytm') {
+          return 'paytmmp://cash_wallet?' + q + '&featuretype=money_transfer';
+        }
       }
-      return generic;
+      return 'upi://pay?' + q;
+    },
+    _saveFlow: function (stage, deadline) {
+      try {
+        localStorage.setItem('st_upi_flow', JSON.stringify({
+          stage: stage, oid: UpiPay.oid, total: UpiPay.total, deadline: deadline
+        }));
+      } catch (e) {}
+    },
+    _getFlow: function () {
+      try { return JSON.parse(localStorage.getItem('st_upi_flow') || 'null'); } catch (e) { return null; }
+    },
+    _clearFlow: function () {
+      if (UpiPay._tm) { clearInterval(UpiPay._tm); UpiPay._tm = null; }
+      try { localStorage.removeItem('st_upi_flow'); } catch (e) {}
+    },
+    syncFlow: function () {
+      var fl = UpiPay._getFlow();
+      if (!fl || !fl.deadline) return;
+      var leftMs = Number(fl.deadline) - Date.now();
+      var leftSec = Math.max(0, Math.ceil(leftMs / 1000));
+      if (fl.stage === 'wait') {
+        var ov = $('#upiWaitOverlay'), tm = $('#upiWaitTimer');
+        if (leftMs <= 0) {
+          if (UpiPay._tm) { clearInterval(UpiPay._tm); UpiPay._tm = null; }
+          if (ov) ov.classList.remove('on');
+          var verifyDeadline = Date.now() + UpiPay.verifySec() * 1000;
+          UpiPay.oid = fl.oid; UpiPay.total = fl.total;
+          UpiPay._saveFlow('verify', verifyDeadline);
+          navigate('/upi-verify?oid=' + encodeURIComponent(fl.oid || '') + '&am=' + encodeURIComponent(String(fl.total || 0)));
+          return;
+        }
+        if (ov) ov.classList.add('on');
+        if (tm) tm.textContent = leftSec + 's';
+      } else if (fl.stage === 'verify') {
+        var vtm = $('#upiVerifyTimer');
+        if (leftMs <= 0) {
+          UpiPay._clearFlow();
+          Cart.clear();
+          navigate('/success?oid=' + encodeURIComponent(fl.oid || '') + '&pm=upi');
+          return;
+        }
+        if (vtm) vtm.textContent = 'Confirming in ' + leftSec + 's';
+      }
+    },
+    _startTicker: function () {
+      if (UpiPay._tm) clearInterval(UpiPay._tm);
+      UpiPay.syncFlow();
+      UpiPay._tm = setInterval(UpiPay.syncFlow, 400);
     },
     pay: function (app) {
       if (!UpiPay.total) { toast('Order amount not found'); return; }
       var url = UpiPay.upiUrl(app);
-      location.href = url;
-      if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
-        toast('On desktop — please use Scan & Pay (UPI QR) below');
+      var sec = UpiPay.waitSec();
+      UpiPay._saveFlow('wait', Date.now() + sec * 1000);
+      UpiPay._startTicker();
+      if (UpiPay.deviceType() === 'other') {
+        toast('On desktop — please scan QR or complete payment');
+      } else {
+        window.location.href = url;
       }
     },
     toggleQr: function () {
@@ -1236,6 +1315,9 @@
     UpiPay.oid = oid;
     UpiPay.total = total;
     UpiPay.qrOpen = false;
+    var _fl = UpiPay._getFlow();
+    if (_fl && _fl.oid === oid) setTimeout(function () { UpiPay._startTicker(); }, 30);
+    else if (_fl && oid && _fl.oid !== oid) UpiPay._clearFlow();
     if (!total && oid) {
       fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: oid }) })
         .then(function (r) { return r.json(); })
@@ -1285,6 +1367,35 @@
           '<div class="upipay-sec" style="margin-top:0">Complete the payment in your UPI app. Your order will be confirmed once payment is received.</div>' +
         '</div>' +
       '</div>' +
+    '</div></div>' +
+    '<div id="upiWaitOverlay" class="upi-wait">' +
+      '<div class="upi-wait-card">' +
+        '<div class="upi-spin"></div>' +
+        '<div class="upi-wait-t">Opening UPI App…</div>' +
+        '<div class="upi-wait-s">Complete your payment of <b>' + money(total) + '</b> in the UPI app. Do not close this page.</div>' +
+        '<div class="upi-wait-tm" id="upiWaitTimer"></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function viewUpiVerify(q) {
+    var oid = q.oid || '';
+    var total = Number(q.am || 0);
+    var fl = UpiPay._getFlow();
+    if (!oid && fl && fl.oid) oid = fl.oid;
+    if (!total && fl && fl.total) total = Number(fl.total);
+    UpiPay.oid = oid;
+    UpiPay.total = total;
+    if (!fl || fl.stage !== 'verify') {
+      UpiPay._saveFlow('verify', Date.now() + UpiPay.verifySec() * 1000);
+    }
+    setTimeout(function () { UpiPay._startTicker(); }, 30);
+    return '<div class="upipay-wrap"><div class="upi-verify-card">' +
+      '<div class="upi-spin"></div>' +
+      '<div class="upi-wait-t">Verifying Payment…</div>' +
+      '<div class="upi-wait-s">Please wait while we verify your UPI payment of <b>' + money(total) + '</b>. Do not press back or close this window.</div>' +
+      (oid ? '<div class="upi-wait-tm" style="margin-right:6px">Order: ' + esc(oid) + '</div>' : '') +
+      '<div class="upi-wait-tm" id="upiVerifyTimer">Confirming…</div>' +
     '</div></div>';
   }
   function loadScript(src) {
@@ -1529,6 +1640,7 @@
     else if (raw[0] === 'collection') parts = ['c', decodeURIComponent(raw[1] || 'all')];
     else if (raw[0] === 'checkout') parts = ['checkout'];
     else if (raw[0] === 'upi-pay') parts = ['upipay'];
+    else if (raw[0] === 'upi-verify') parts = ['upiverify'];
     else if (raw[0] === 'success') parts = ['success'];
     else if (raw[0] === 'mahadev-admin') parts = ['admin']; // secret admin path
     else if (raw[0] === 'order-admin-mahadev') parts = ['oadmin']; // secret orders dashboard
@@ -1571,6 +1683,7 @@
     else if (route === 'story') { navigate(parts[1] ? '/' + parts[1] : '/'); return; } // story pages removed
     else if (route === 'checkout') html = viewCheckout();
     else if (route === 'upipay') html = viewUpiPay(r.q);
+    else if (route === 'upiverify') html = viewUpiVerify(r.q);
     else if (route === 'success') html = viewSuccess(r.q);
     else if (route === 'page') html = viewPage(parts[1]);
     else if (route === 'oadmin') html = viewOrdersAdmin();
@@ -1927,6 +2040,8 @@
     $('#burgerBtn').addEventListener('click', function () { UI.menu(true); });
     var _cb = $('#cartBtn'); if (_cb) _cb.addEventListener('click', function () { UI.cart(true); });
     window.addEventListener('popstate', render);
+    window.addEventListener('pageshow', function () { UpiPay.syncFlow(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') UpiPay.syncFlow(); });
     // intercept clicks on internal links so they use the SPA router (no full reload)
     document.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

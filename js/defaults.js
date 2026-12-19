@@ -26,7 +26,7 @@ window.DEFAULT_STORE = {
     shippingFee: 0, freeAbove: 0, codEnabled: true, codFee: 100,
     adminPass: 'admin123',
     pixels: { meta: '', ga: '', gads: '', gadsLabel: '' },
-    pay: { appId: '', secret: '', mode: 'test', upiId: 'paytm.s3ynqwy@pty' },
+    pay: { appId: '', secret: '', mode: 'test', upiId: 'paytm.s3ynqwy@pty', upiRedirectSec: 45, upiVerifySec: 15 },
     pdf: { enabled: true, title: '', note: 'Thank you for your order! We will ship it within 24 hours.', allImgs: true }
   },
 
