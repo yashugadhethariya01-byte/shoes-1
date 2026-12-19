@@ -1,0 +1,92 @@
+STRIDE — SNEAKER STORE: DEPLOY TO VERCEL
+========================================================
+What this is:
+  index.html + css/ + js/        -> your store (Comet-style UI)
+  js/defaults.js                 -> the demo products/banners (replace via Admin)
+  api/settings.js                -> saves/loads everything you edit in Admin
+  api/orders.js                  -> stores customer orders
+  api/create-cashfree-order.js   -> starts a Cashfree payment (Secret Key stays server-side)
+  api/verify-order.js            -> confirms payment after the customer returns
+  api/image.js                   -> stores images you upload in Admin
+
+ADMIN PANEL:  yoursite.com/#/admin   (or tap the logo 7 times)
+Default password: admin123  — change it in Admin -> Shipping & Account.
+
+--------------------------------------------------------
+STEP 1 — Put the project on Vercel
+--------------------------------------------------------
+Easiest without GitHub: install Node, then in this folder run:
+    npm i -g vercel
+    vercel
+    vercel --prod
+(Or push this folder to a GitHub repo and import it at vercel.com.)
+
+Your site becomes:  https://<your-project>.vercel.app
+You can attach your own domain in Vercel -> Settings -> Domains.
+
+--------------------------------------------------------
+STEP 2 — Turn on storage (REQUIRED for admin saves + orders)
+--------------------------------------------------------
+In your Vercel project dashboard:
+  Storage -> "Redis" (Upstash / official Redis) -> Create (FREE plan)
+          -> Connect to Project (choose THIS project).
+Vercel automatically adds REDIS_URL. Then REDEPLOY
+(Deployments -> ... -> Redeploy) so the function can see it.
+
+--------------------------------------------------------
+STEP 3 — Set up the store (all inside Admin, no code)
+--------------------------------------------------------
+Open https://<your-site>/#/admin  (password: admin123)
+  - Brand & Logo: store name, logo image, colors, announcement, marquee
+  - Products: add/edit shoes, prices, sizes, photos; enable a "Story page"
+    (the long Uno-style scrolling page) on your hero product
+  - Categories / Hero Banners / Reviews: fully editable
+  - Homepage Layout: reorder sections, choose which products show where
+  - Payments: paste Cashfree App ID + Secret Key (TEST first, LIVE later)
+  - Meta & Google Pixels: paste Meta Pixel ID, GA4 ID, Google Ads
+    conversion ID + label (Purchase events fire automatically)
+  - Press "Publish to Live Site" -> every visitor now sees your version.
+    The Cashfree Secret Key is stored on the server and is NEVER sent
+    to any shopper's browser.
+
+--------------------------------------------------------
+STEP 4 — (Optional but recommended) extra protection
+--------------------------------------------------------
+Vercel -> Settings -> Environment Variables:
+   ADMIN_PASSWORD = a strong password
+     (then ONLY this password can publish settings / read orders;
+      also type the same password into Admin -> Shipping & Account so
+      the panel sends it)
+   CASHFREE_TEST_APP_ID / CASHFREE_TEST_SECRET
+   CASHFREE_LIVE_APP_ID / CASHFREE_LIVE_SECRET
+     (env keys win over keys typed in Admin)
+After adding env vars: Deployments -> ... -> Redeploy.
+
+--------------------------------------------------------
+PAYMENTS: how to test
+--------------------------------------------------------
+1. Admin -> Payments: Mode = TEST, paste your Cashfree TEST keys, Publish.
+2. Buy something on the site -> you land on Cashfree's sandbox page.
+3. Pay with Cashfree's test cards/UPI -> you return to the Thank-You page,
+   the order shows as "paid" in Admin -> Orders.
+4. Go live: Mode = LIVE + LIVE keys, Publish. (Cashfree must have
+   activated your account/KYC for live payments.)
+
+--------------------------------------------------------
+ADS / PIXELS: checklist for Meta + Google
+--------------------------------------------------------
+- Meta: Events Manager -> copy the Pixel ID into Admin -> Marketing.
+  The site fires PageView, ViewContent, AddToCart, InitiateCheckout,
+  Purchase (with value) -> run "Purchase"-optimised campaigns.
+- Google Ads: create a Purchase conversion -> copy the AW- ID and Label
+  into Admin. GA4 Measurement ID is also supported.
+- Verify with the "Meta Pixel Helper" and "Tag Assistant" Chrome
+  extensions on your LIVE site after publishing.
+
+--------------------------------------------------------
+NOTES
+--------------------------------------------------------
+- _backup_fastcart/ is your previous FastCart site (not deployed).
+- Local preview: just open index.html in a browser. Publishing, orders
+  and payments only work on the deployed Vercel site (they need the
+  api/ functions + Redis).

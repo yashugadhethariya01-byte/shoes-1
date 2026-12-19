@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Sneakers, reimagined. Shop lows, highs, slip-ons and slides — free shipping, easy returns, COD available.">
+<meta name="theme-color" content="#111111">
+<meta property="og:type" content="website">
+<meta property="og:title" content="STRIDE — Sneakers, Reimagined">
+<meta property="og:description" content="Sneakers designed in India for everyday comfort. Free shipping & easy returns.">
+<title>STRIDE — Sneakers, Reimagined</title>
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='36' font-weight='bold' fill='%23d8ff3e' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://nordden.store" crossorigin>
+<link rel="dns-prefetch" href="https://nordden.store">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="loader" id="loader"><div class="lg" id="loaderLogo">STRIDE</div></div>
+
+<div class="annc" id="annc"></div>
+
+<header class="hdr" id="hdr">
+  <div class="wrap hdr-in">
+    <button class="icbtn burger" id="burgerBtn" aria-label="Menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h12"/></svg>
+    </button>
+    <a href="#/" class="logo" id="logoEl">STRIDE</a>
+    <nav class="nav" id="mainNav"></nav>
+    <div class="hdr-act">
+      <button class="icbtn" id="cartBtn" aria-label="Cart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="cart-n hide" id="cartN">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mmenu" id="mmenu">
+  <div class="sc" onclick="UI.menu(false)"></div>
+  <div class="pn" id="mmenuLinks"></div>
+</div>
+
+<main id="view"></main>
+
+<footer class="ftr" id="footer"></footer>
+
+<div class="drawer" id="cartDrawer">
+  <div class="sc" onclick="UI.cart(false)"></div>
+  <div class="pn">
+    <div class="dr-h"><b>Your Cart</b><button class="icbtn" onclick="UI.cart(false)" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dr-items" id="cartItems"></div>
+    <div class="dr-f" id="cartFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="adminRoot"></div>
+
+<script src="js/defaults.js" defer></script>
+<script src="js/extra-products.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="js/nd-motion.js" defer></script>
+<script src="js/admin.js" defer></script>
+</body>
+</html>
