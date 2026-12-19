@@ -710,19 +710,11 @@
     },
 
     tab_pay: function () {
-      var saved = window.SERVER_OK ? ' A Secret Key saved earlier stays saved on the server even though it\u2019s hidden here.' : '';
-      return '<div class="acard"><h3>Cashfree Payments</h3>' +
-        '<div class="hint">Get keys from <b>Cashfree Dashboard \u2192 Developers \u2192 API Keys</b>. Start in TEST mode, switch to LIVE when ready.' + saved + '</div>' +
-        Admin.F('Mode', 'config.pay.mode', { type: 'select', options: [['test', 'TEST (sandbox \u2014 no real money)'], ['live', 'LIVE (real payments)']] }) +
-        '<div class="arow">' + Admin.F('App ID (Client ID)', 'config.pay.appId') +
-        Admin.F('Secret Key', 'config.pay.secret', { type: 'password', note: 'Sent once on Publish, stored only on the server, never shown to shoppers.' }) + '</div>' +
-        '<div class="adm-note">After entering keys, press <b>Publish to Live Site</b> below. The Secret Key is kept server-side only \u2014 shoppers\u2019 browsers never see it. You can also set keys as Vercel environment variables instead (CASHFREE_TEST_APP_ID, CASHFREE_TEST_SECRET, CASHFREE_LIVE_APP_ID, CASHFREE_LIVE_SECRET) \u2014 env vars win over these fields.</div>' +
-        '</div>' +
-        '<div class="acard"><h3>UPI Direct (GPay / PhonePe / Paytm)</h3>' +
-        '<div class="hint">Shoppers who pick <b>UPI Direct</b> at checkout can pay straight to this UPI ID using PhonePe, Paytm, Google Pay, or any UPI app.</div>' +
+      return '<div class="acard"><h3>UPI Direct (GPay / PhonePe / Paytm)</h3>' +
+        '<div class="hint">Shoppers who pay at checkout will pay straight to this UPI ID using PhonePe, Paytm, or UPI QR.</div>' +
         Admin.F('UPI ID (VPA)', 'config.pay.upiId', { ph: 'e.g. paytm.s3ynqwy@pty' }) +
         '</div>' +
-        '<div class="acard"><h3>How money flows</h3><div class="hint">Shopper pays on Cashfree\u2019s secure page \u2192 money settles to the bank account linked to your Cashfree account \u2192 order shows as PAID in Orders.</div></div>';
+        '<div class="adm-note">After changing the UPI ID, press <b>Publish to Live Site</b> below.</div>';
     },
 
     tab_marketing: function () {
