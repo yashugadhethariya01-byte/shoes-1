@@ -927,12 +927,13 @@
   var STATE_OPTS = IN_STATES.map(function (s) { return '<option value="' + s + '">'; }).join('');
 
   function viewCheckout() {
-    CO.method = 'online';
+    CO.method = 'upi';
     var items = Cart.items();
     if (!items.length) return '<div class="succ"><h1 class="disp">Cart is empty</h1><p>Add something you love first.</p><br><a class="btn" href="/">Back to shop</a></div>';
     var sub = Cart.subtotal();
     setTimeout(function () { track('begin_checkout', { value: sub, items: items.map(function (i) { return { item_id: i.p.slug, item_name: i.p.name, price: i.p.price, quantity: i.qty }; }) }); }, 50);
     var cod = false; // Cash on Delivery removed — online payment only
+    var cashfree = false; // Cashfree hidden for now — UPI Direct only
     return '<div class="wrap"><div class="co"><div>' +
       '<h1 class="disp">Checkout</h1>' +
       '<div id="coErr"></div>' +
@@ -948,10 +949,10 @@
       '<datalist id="stateList">' + STATE_OPTS + '</datalist><datalist id="cityList"></datalist>' +
       '</div>' +
       '<span class="lbl">Payment Method</span>' +
-      '<label class="payopt on" id="poOnline"><input type="radio" name="pm" value="online" checked onchange="CO.pm(this)"><div><b>Pay Online (UPI / Cards / Netbanking)</b><span>Secured by Cashfree Payments' + (shippingFor(sub, 'online').ship === 0 ? ' • Free shipping' : '') + '</span></div></label>' +
-      '<label class="payopt" id="poUpi"><input type="radio" name="pm" value="upi" onchange="CO.pm(this)"><div><b>UPI Direct — GPay / PhonePe / Paytm</b><span>Pay straight to our UPI ID, we confirm your order</span></div></label>' +
+      (cashfree ? '<label class="payopt" id="poOnline"><input type="radio" name="pm" value="online" onchange="CO.pm(this)"><div><b>Pay Online (UPI / Cards / Netbanking)</b><span>Secured by Cashfree Payments' + (shippingFor(sub, 'online').ship === 0 ? ' • Free shipping' : '') + '</span></div></label>' : '') +
+      '<label class="payopt on" id="poUpi"><input type="radio" name="pm" value="upi" checked onchange="CO.pm(this)"><div><b>UPI Direct — GPay / PhonePe / Paytm</b><span>Pay straight to our UPI ID, we confirm your order' + (shippingFor(sub, 'upi').ship === 0 ? ' • Free shipping' : '') + '</span></div></label>' +
       (cod ? '<label class="payopt" id="poCod"><input type="radio" name="pm" value="cod" onchange="CO.pm(this)"><div><b>Cash on Delivery</b><span>' + (Number(S.config.codFee) ? 'Extra ' + money(S.config.codFee) + ' COD handling fee' : 'Pay at your doorstep') + '</span></div></label>' : '') +
-      '<div class="co-actions"><button class="btn" id="placeBtn" onclick="CO.place()">Continue to Confirm Order</button>' +
+      '<div class="co-actions"><button class="btn" id="placeBtn" onclick="CO.place()">Open UPI App & Pay</button>' +
       '<button class="btn ghost" type="button" onclick="UI.cart(true)">Edit cart</button></div>' +
       '</div>' +
       '<div class="co-sum"><h3>Order Summary</h3>' +
@@ -964,7 +965,7 @@
   }
 
   window.CO = {
-    method: 'online',
+    method: 'upi',
     _lastPin: '',
     _applyPin: function (pin, dist, state, names) {
       if (CO._lastPin !== pin) return;
@@ -1058,7 +1059,7 @@
     },
     pm: function (inp) {
       CO.method = inp.value;
-      $('#poOnline').classList.toggle('on', inp.value === 'online');
+      if ($('#poOnline')) $('#poOnline').classList.toggle('on', inp.value === 'online');
       if ($('#poUpi')) $('#poUpi').classList.toggle('on', inp.value === 'upi');
       if ($('#poCod')) $('#poCod').classList.toggle('on', inp.value === 'cod');
       var btn = $('#placeBtn');
