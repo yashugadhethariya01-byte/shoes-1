@@ -41,6 +41,17 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-password');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
+  if (req.method === 'POST') {
+    let body = req.body;
+    if (!body || typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch { body = {}; } }
+
+    if (body.action === 'verify') {
+      // admin login check — works even before Redis is connected
+      const ok = await isAdmin(req);
+      return res.status(ok ? 200 : 401).json({ ok });
+    }
+  }
+
   const r = redis();
   if (!r) return res.status(500).json({ error: 'No storage connected. In Vercel: Storage → create a Redis database → Connect to this project, then redeploy.' });
 
@@ -63,12 +74,6 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     let body = req.body;
     if (!body || typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch { body = {}; } }
-
-    if (body.action === 'verify') {
-      // admin login check — validates the typed password server-side without ever exposing it
-      const ok = await isAdmin(req);
-      return res.status(ok ? 200 : 401).json({ ok });
-    }
 
     if (body.action === 'create') {
       const o = body.order || {};
