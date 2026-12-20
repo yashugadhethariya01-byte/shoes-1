@@ -55,13 +55,29 @@
   window.mergeExtras = mergeExtras;
   mergeExtras();
 
+  function fixImgUrls(o) {
+    if (!o || typeof o !== 'object') return o;
+    if (Array.isArray(o)) {
+      for (var i = 0; i < o.length; i++) {
+        if (typeof o[i] === 'string') o[i] = o[i].replace(/^https?:\/\/(?:www\.)?(?:nordden\.store|aurren\.store)\/images\//i, '/images/');
+        else if (o[i] && typeof o[i] === 'object') fixImgUrls(o[i]);
+      }
+      return o;
+    }
+    Object.keys(o).forEach(function (k) {
+      if (typeof o[k] === 'string') o[k] = o[k].replace(/^https?:\/\/(?:www\.)?(?:nordden\.store|aurren\.store)\/images\//i, '/images/');
+      else if (o[k] && typeof o[k] === 'object') fixImgUrls(o[k]);
+    });
+    return o;
+  }
   function loadCache() {
-    try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c) { window.S = deepMerge(window.DEFAULT_STORE, c); mergeExtras(); } } catch (e) {}
+    try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c) { window.S = deepMerge(window.DEFAULT_STORE, c); mergeExtras(); fixImgUrls(window.S); } } catch (e) {}
   }
   window.applyServerSettings = function (data) {
     if (data && data.config) {
       window.S = deepMerge(window.DEFAULT_STORE, data);
       mergeExtras();
+      fixImgUrls(window.S);
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
     }
   };
