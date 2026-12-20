@@ -463,7 +463,7 @@
     <div class="method-row" onclick="selectMethod('phonepe')">
         <div class="method-left">
             <div class="radio-wrap selected" id="radio-phonepe"><div class="radio-inner"></div></div>
-            <img class="method-icon" src="https://cdn.shopify.com/s/files/1/0988/1590/1975/files/Untitled_design_10.png?v=1771233121" alt="PhonePe">
+            <img class="method-icon" src="/images/shopify/Untitled_design_10.png?v=1771233121" alt="PhonePe">
             <div class="method-copy">
                 <span class="method-name">PhonePe</span>
                 <span class="method-desc">Pay using PhonePe UPI</span>
@@ -476,7 +476,7 @@
     <div class="method-row" onclick="selectMethod('paytm')">
         <div class="method-left">
             <div class="radio-wrap" id="radio-paytm"><div class="radio-inner"></div></div>
-            <img class="method-icon" src="https://cdn.shopify.com/s/files/1/0988/1590/1975/files/Untitled_design_8.png?v=1771233121" alt="Paytm">
+            <img class="method-icon" src="/images/shopify/Untitled_design_8.png?v=1771233121" alt="Paytm">
             <div class="method-copy">
                 <span class="method-name">Paytm</span>
                 <span class="method-desc">Pay using Paytm UPI</span>
@@ -489,7 +489,7 @@
     <div class="method-row" onclick="selectMethod('bhim')">
         <div class="method-left">
             <div class="radio-wrap" id="radio-bhim"><div class="radio-inner"></div></div>
-            <img class="method-icon" src="https://cdn.shopify.com/s/files/1/0987/4102/7106/files/Untitled_design_6.png?v=1770983191" alt="QR">
+            <img class="method-icon" src="/images/shopify/Untitled_design_6.png?v=1770983191" alt="QR">
             <div class="method-copy">
                 <span class="method-name">QR</span>
                 <span class="method-desc">Scan &amp; Pay using UPI QR</span>
